@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, use } from "react";
 import Link from "next/link";
 import {
   Trophy,
@@ -42,19 +42,20 @@ interface FeedbackData {
   };
 }
 
-export default function FeedbackPage({ params }: { params: { id: string } }) {
+export default function FeedbackPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const [feedback, setFeedback] = useState<FeedbackData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`/api/interview/${params.id}/feedback`)
+    fetch(`/api/interview/${id}/feedback`)
       .then((r) => r.json())
       .then((data) => {
         setFeedback(data);
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, [params.id]);
+  }, [id]);
 
   if (loading) {
     return (

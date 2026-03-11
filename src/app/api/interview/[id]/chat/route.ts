@@ -8,9 +8,10 @@ const MODEL = "llama-3.3-70b-versatile";
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const { userId: clerkId } = await auth();
     if (!clerkId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -20,7 +21,7 @@ export async function POST(
     if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
     const interview = await db.interview.findFirst({
-      where: { id: params.id, userId: user.id },
+      where: { id: id, userId: user.id },
       include: { questions: { orderBy: { order: "asc" } } },
     });
 

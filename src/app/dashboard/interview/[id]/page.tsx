@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, use } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import Vapi from "@vapi-ai/web";
@@ -44,7 +44,8 @@ const ROLE_TAGS: Record<string, string[]> = {
   "Python Developer": ["Python", "Django", "FastAPI", "Redis", "PostgreSQL"],
 };
 
-export default function InterviewSessionPage({ params }: { params: { id: string } }) {
+export default function InterviewSessionPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const router = useRouter();
   const { user } = useUser();
 
@@ -72,18 +73,18 @@ export default function InterviewSessionPage({ params }: { params: { id: string 
 
   // Load interview
   useEffect(() => {
-    fetch(`/api/interview/${params.id}`)
+    fetch(`/api/interview/${id}`)
       .then((r) => r.json())
       .then((data) => {
         if (data.status === "completed") {
-          router.replace(`/dashboard/interview/${params.id}/feedback`);
+          router.replace(`/dashboard/interview/${id}/feedback`);
           return;
         }
         setInterview(data);
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, [params.id, router]);
+  }, [id, router]);
 
   useEffect(() => {
     const vapi = new Vapi(process.env.NEXT_PUBLIC_VAPI_PUBLIC_KEY || "");
@@ -222,7 +223,7 @@ export default function InterviewSessionPage({ params }: { params: { id: string 
       // Use the latest history we have
       const finalHistory = history;
 
-      const res = await fetch(`/api/interview/${params.id}/analyze`, {
+      const res = await fetch(`/api/interview/${id}/analyze`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ conversation: finalHistory }),
@@ -236,13 +237,13 @@ export default function InterviewSessionPage({ params }: { params: { id: string 
       setLoadingStep(4); // "Finalizing Report..."
       await new Promise(r => setTimeout(r, 800));
 
-      router.push(`/dashboard/interview/${params.id}/feedback`);
+      router.push(`/dashboard/interview/${id}/feedback`);
     } catch (err: any) {
       setError(`Analysis Error: ${err.message}. You can try viewing it from History later.`);
       console.error(err);
       // Wait a bit longer so they can read the error before redirecting to potentially empty feedback
       setTimeout(() => {
-        router.push(`/dashboard/interview/${params.id}/feedback`);
+        router.push(`/dashboard/interview/${id}/feedback`);
       }, 6000);
     }
   }

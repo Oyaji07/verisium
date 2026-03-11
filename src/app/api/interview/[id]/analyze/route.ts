@@ -6,9 +6,10 @@ import { conductMultiAgentAnalysis } from "@/lib/gemini";
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const { userId: clerkId } = await auth();
     if (!clerkId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -18,14 +19,14 @@ export async function POST(
     if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
     const currentInterview = await db.interview.findFirst({
-      where: { id: params.id, userId: user.id },
+      where: { id: id, userId: user.id },
     });
 
     if (!currentInterview) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     // Mark as completed immediately to satisfy dashboard state
     await db.interview.update({
-      where: { id: params.id },
+      where: { id: id },
       data: { status: "completed" },
     });
 
@@ -35,7 +36,7 @@ export async function POST(
         userId: user.id,
         role: currentInterview.role,
         status: "completed",
-        id: { not: params.id },
+        id: { not: id },
       },
       orderBy: { createdAt: "desc" },
       include: { feedback: true },
@@ -69,7 +70,7 @@ export async function POST(
 
     // Update interview status
     await db.interview.update({
-      where: { id: params.id },
+      where: { id: id },
       data: { status: "completed" },
     });
 
@@ -96,11 +97,11 @@ export async function POST(
       } as any,
     };
 
-    const existing = await db.feedback.findUnique({ where: { interviewId: params.id } });
+    const existing = await db.feedback.findUnique({ where: { interviewId: id } });
     if (existing) {
-      await db.feedback.update({ where: { interviewId: params.id }, data: feedbackData });
+      await db.feedback.update({ where: { interviewId: id }, data: feedbackData });
     } else {
-      await db.feedback.create({ data: { interviewId: params.id, ...feedbackData } });
+      await db.feedback.create({ data: { interviewId: id, ...feedbackData } });
     }
 
     return NextResponse.json({ success: true, analysis: report, growth });

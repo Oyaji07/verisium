@@ -3,8 +3,9 @@ import { auth } from "@clerk/nextjs/server";
 import db from "@/lib/db";
 import { generateFeedback } from "@/lib/gemini";
 
-export async function POST(_: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await params;
     const { userId: clerkId } = await auth();
     if (!clerkId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -12,13 +13,13 @@ export async function POST(_: NextRequest, { params }: { params: { id: string } 
     if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
     const interview = await db.interview.findFirst({
-      where: { id: params.id, userId: user.id },
+      where: { id: id, userId: user.id },
       include: { questions: { include: { answer: true }, orderBy: { order: "asc" } } },
     });
     if (!interview) return NextResponse.json({ error: "Interview not found" }, { status: 404 });
 
     // Check if feedback already exists
-    const existingFeedback = await db.feedback.findUnique({ where: { interviewId: params.id } });
+    const existingFeedback = await db.feedback.findUnique({ where: { interviewId: id } });
     if (existingFeedback) return NextResponse.json(existingFeedback);
 
     const questionsAndAnswers = interview.questions.map((q) => ({
@@ -35,7 +36,7 @@ export async function POST(_: NextRequest, { params }: { params: { id: string } 
 
     const feedback = await db.feedback.create({
       data: {
-        interviewId: params.id,
+        interviewId: id,
         score: aiResult.score,
         strengths: aiResult.strengths,
         improvements: aiResult.improvements,
@@ -51,8 +52,9 @@ export async function POST(_: NextRequest, { params }: { params: { id: string } 
   }
 }
 
-export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await params;
     const { userId: clerkId } = await auth();
     if (!clerkId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -60,7 +62,7 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
     if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
     const feedback = await db.feedback.findUnique({
-      where: { interviewId: params.id },
+      where: { interviewId: id },
       include: { interview: true },
     });
 
