@@ -47,7 +47,7 @@ export default async function DashboardSidebar() {
       {/* User section */}
       <div className="p-4 border-t border-slate-800">
         <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900">
-          <UserButton afterSignOutUrl="/" />
+          <UserButton />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-white truncate">
               {user?.firstName} {user?.lastName}

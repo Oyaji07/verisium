@@ -2,7 +2,7 @@ import { SignIn } from "@clerk/nextjs";
 import { Brain } from "lucide-react";
 import Link from "next/link";
 
-export default function SignInPage() {
+export default function SignInPage({ params }: { params: Promise<{ "sign-in": string[] }> }) {
   return (
     <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center px-4">
       <div className="absolute top-20 left-1/2 -translate-x-1/2 w-96 h-96 bg-violet-600/15 rounded-full blur-3xl pointer-events-none" />
@@ -13,7 +13,7 @@ export default function SignInPage() {
         <span className="text-2xl font-bold gradient-text">Verisium</span>
       </Link>
       <div className="relative z-10">
-        <SignIn afterSignInUrl="/dashboard" />
+        <SignIn fallbackRedirectUrl="/dashboard" />
       </div>
     </div>
   );
